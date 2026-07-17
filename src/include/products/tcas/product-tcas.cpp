@@ -4,6 +4,7 @@
 #include "config.h"
 #include "dataref.h"
 #include "plugins-menu.h"
+#include "profiles/ff-a320-tcas-profile.h"
 #include "profiles/fps748-tcas-profile.h"
 #include "profiles/pa28-tcas-profile.h"
 #include "profiles/rotatemd11-tcas-profile.h"
@@ -50,7 +51,10 @@ const char *ProductTCAS::activeProfileName() const {
 }
 
 void ProductTCAS::setProfileForCurrentAircraft() {
-    if (FPS748TCASProfile::IsEligible()) {
+    if (FFA320TCASProfile::IsEligible()) {
+        profile = new FFA320TCASProfile(this);
+        profileReady = true;
+    } else if (FPS748TCASProfile::IsEligible()) {
         profile = new FPS748TCASProfile(this);
         profileReady = true;
     } else if (RotateMD11TCASProfile::IsEligible()) {

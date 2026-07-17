@@ -36,6 +36,7 @@ xcrafts-erj|X-Crafts ERJ
 ff767|FlightFactor 767
 ff777|FlightFactor 777
 ff350|FlightFactor A350 V1
+ff-a320|FlightFactor A320 Ultimate
 rotatemd11|Rotate MD-11
 ixeg733|IXEG 737
 fps748|FPS 747-800i V2 (SSG) and V3
@@ -165,7 +166,9 @@ MATRIX="$MATRIX |"$'\n'"$SEPARATOR |"
 # First, devices in DEVICE_NAMES order
 while IFS='|' read -r device_flag device_key device_display; do
     [ -z "$device_key" ] && continue
-    [ -d "$PRODUCTS_DIR/$device_key/profiles" ] || continue
+    if [ ! -d "$PRODUCTS_DIR/$device_key/profiles" ] && [ "$device_flag" != "1" ]; then
+        continue
+    fi
     # Skip if flag is 2 (hide from matrix)
     [ "$device_flag" = "2" ] && continue
     

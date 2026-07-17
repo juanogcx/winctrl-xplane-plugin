@@ -12,7 +12,8 @@ The supported aircraft identity is FlightFactor's A320 with:
 
 - `sim/aircraft/view/acf_author` beginning with `FlightFactor`
 - `sim/aircraft/view/acf_ICAO` equal to `A320`
-- the FF-specific `a320/Pedestal/ATC_System` dataref present
+
+The profile must not require FF custom datarefs during eligibility because X-Plane connects USB devices before the aircraft connector publishes them on a cold simulator start.
 
 ## Architecture
 

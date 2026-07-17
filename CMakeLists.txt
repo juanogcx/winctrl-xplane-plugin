@@ -5,6 +5,19 @@ SET(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -O0")
 SET(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -O0")
 PROJECT(winctrl C CXX)
 
+INCLUDE(CTest)
+
+IF(BUILD_TESTING)
+    ADD_EXECUTABLE(ff-a320-tcas-logic-tests
+        tests/ff-a320-tcas-logic-tests.cpp
+        src/include/products/tcas/profiles/ff-a320-tcas-logic.cpp)
+    TARGET_INCLUDE_DIRECTORIES(ff-a320-tcas-logic-tests PRIVATE
+        src/include/products/tcas/profiles)
+    ADD_TEST(NAME ff-a320-tcas-logic COMMAND ff-a320-tcas-logic-tests
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/include/products/tcas/profiles/ff-a320-tcas-profile.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/include/products/tcas/product-tcas.cpp)
+ENDIF()
+
 IF(APPLE)
     SET(DIRECTORY_PREFIX "mac_x64")
     SET(XPLANE_LIBRARY_PATH "${CMAKE_CURRENT_SOURCE_DIR}/SDK/Libraries/Mac/")

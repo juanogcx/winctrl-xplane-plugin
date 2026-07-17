@@ -1,0 +1,35 @@
+#include "ff-a320-tcas-logic.h"
+
+#include <algorithm>
+#include <cstdlib>
+#include <iomanip>
+#include <sstream>
+
+std::string formatFFA320SquawkCode(int code) {
+    std::ostringstream output;
+    output << std::setfill('0') << std::setw(4) << std::clamp(code, 0, 7777);
+    return output.str();
+}
+
+bool isFFA320Aircraft(std::string_view author, std::string_view icao) {
+    return author.starts_with("FlightFactor") && icao == "A320";
+}
+
+std::vector<FFA320SelectorCommand> planFFA320SelectorMove(
+    int current,
+    int target,
+    std::string_view incrementCommand,
+    std::string_view decrementCommand) {
+    std::vector<FFA320SelectorCommand> commands;
+    int delta = target - current;
+    commands.reserve(static_cast<size_t>(std::abs(delta)));
+    while (delta > 0) {
+        commands.push_back({incrementCommand});
+        --delta;
+    }
+    while (delta < 0) {
+        commands.push_back({decrementCommand});
+        ++delta;
+    }
+    return commands;
+}
