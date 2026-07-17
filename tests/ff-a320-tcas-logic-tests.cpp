@@ -69,12 +69,15 @@ int main(int argc, char **argv) {
         check(profile.find("if (!datarefs->getCached<bool>(kAvionicsPower))") != std::string::npos && profile.find("codeEntryActive = false") != std::string::npos, "power loss clears pending entry");
         check(profile.find("syncSelectorsFromHardwareWhenReady") != std::string::npos, "FF profile schedules startup selector synchronization");
         check(profile.find("hasHardwareButtonState") != std::string::npos && profile.find("TCASDatarefType::SET_VALUE") != std::string::npos, "startup synchronization uses active selector definitions only");
+        check(profile.find("commandExists(incrementCommand.data())") != std::string::npos && profile.find("commandExists(decrementCommand.data())") != std::string::npos, "startup synchronization waits for FlightFactor selector commands");
         check(profile.find("isFFA320Aircraft(author, icao)") != std::string::npos, "profile uses tested identity predicate");
         size_t ffProfile = product.find("FFA320TCASProfile::IsEligible");
         size_t tolissProfile = product.find("TolissTCASProfile::IsEligible");
         check(ffProfile != std::string::npos && tolissProfile != std::string::npos && ffProfile < tolissProfile, "FF A320 profile is registered before ToLiss");
         check(product.find("hardwareButtonStateReceived = true") != std::string::npos, "TCAS records the initial hardware snapshot");
         check(product.find("isHardwareButtonActive") != std::string::npos, "TCAS exposes physical button positions");
+        check(product.find("void ProductTCAS::forceStateSync()") != std::string::npos && product.find("USBDevice::forceStateSync()") != std::string::npos, "TCAS explicitly queries current hardware switch positions");
+        check(product.find("capturingHardwareState") != std::string::npos, "initial hardware query suppresses normal button actions");
     } else {
         std::cerr << "FAIL: expected profile and product source paths\n";
         ++failures;

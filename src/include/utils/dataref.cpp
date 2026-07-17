@@ -645,6 +645,10 @@ void Dataref::executeCommand(const char *command, XPLMCommandPhase phase) {
     }
 }
 
+bool Dataref::commandExists(const char *command) {
+    return XPLMFindCommand(command) != nullptr;
+}
+
 void Dataref::bindExistingCommand(const char *command, CommandExecutedCallback callback, void *owner) {
     XPLMCommandRef handle = XPLMFindCommand(command);
     if (!handle) {

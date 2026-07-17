@@ -92,6 +92,7 @@ bool ProductTCAS::connect() {
     setAllLedsEnabled(false);
 
     setProfileForCurrentAircraft();
+    forceStateSync();
 
     menuItemId = PluginsMenu::getInstance()->addItem(
         classIdentifier(),
@@ -260,6 +261,17 @@ void ProductTCAS::didReceiveData(int reportId, uint8_t *report, int reportLength
 }
 
 void ProductTCAS::didReceiveButton(uint16_t hardwareButtonIndex, bool pressed, uint8_t count) {
+    if (hardwareButtonIndex < 64) {
+        uint64_t mask = uint64_t{1} << hardwareButtonIndex;
+        lastButtonStateLo = pressed ? lastButtonStateLo | mask : lastButtonStateLo & ~mask;
+    } else if (hardwareButtonIndex < 96) {
+        uint32_t mask = uint32_t{1} << (hardwareButtonIndex - 64);
+        lastButtonStateHi = pressed ? lastButtonStateHi | mask : lastButtonStateHi & ~mask;
+    }
+    if (capturingHardwareState) {
+        return;
+    }
+
     USBDevice::didReceiveButton(hardwareButtonIndex, pressed, count);
 
     if (!connected || !profile) {
@@ -292,4 +304,15 @@ void ProductTCAS::didReceiveButton(uint16_t hardwareButtonIndex, bool pressed, u
         pressedButtonIndices.erase(hardwareButtonIndex);
         profile->buttonPressed(buttonDef, xplm_CommandEnd);
     }
+}
+
+void ProductTCAS::forceStateSync() {
+#if APL
+    capturingHardwareState = true;
+    lastButtonStateLo = 0;
+    lastButtonStateHi = 0;
+    USBDevice::forceStateSync();
+    capturingHardwareState = false;
+    hardwareButtonStateReceived = true;
+#endif
 }

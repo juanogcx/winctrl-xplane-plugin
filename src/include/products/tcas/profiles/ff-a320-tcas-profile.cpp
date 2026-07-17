@@ -240,7 +240,10 @@ void FFA320TCASProfile::syncSelectorsFromHardwareWhenReady() {
 
     auto datarefs = Dataref::getInstance();
     bool selectorsReady = std::ranges::all_of(kFFSelectors, [datarefs](const char *dataref) {
-        return datarefs->exists(dataref);
+        std::string_view incrementCommand;
+        std::string_view decrementCommand;
+        return selectorCommands(dataref, incrementCommand, decrementCommand) && datarefs->exists(dataref) &&
+               datarefs->commandExists(incrementCommand.data()) && datarefs->commandExists(decrementCommand.data());
     });
     if (product->hasHardwareButtonState() && selectorsReady) {
         for (const auto &[hardwareButtonIndex, button] : buttons) {

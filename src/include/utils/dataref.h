@@ -79,6 +79,7 @@ class Dataref {
 
         void update();
         bool exists(const char *ref);
+        bool commandExists(const char *command);
         void executeChangedCallbacksForDataref(const char *ref);
         int getCachedLastUpdate(const char *ref);
         template<typename T>
