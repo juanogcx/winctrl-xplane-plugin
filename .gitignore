@@ -6,6 +6,7 @@ lib/mac_x64/
 lib/lin_x64/
 lib/win_x64/
 build/
+.worktrees/
 dist/
 .cache/
 .idea/
