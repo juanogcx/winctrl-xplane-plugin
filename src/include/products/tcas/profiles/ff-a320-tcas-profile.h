@@ -16,8 +16,10 @@ class FFA320TCASProfile : public TCASAircraftProfile {
         uint64_t codeEntryGeneration = 0;
         bool ffBrightnessBound = false;
         bool ffDisplayBound = false;
+        bool startupSelectorsSynchronized = false;
         void bindFFBrightnessWhenAvailable();
         void bindFFDisplayWhenAvailable();
+        void syncSelectorsFromHardwareWhenReady();
         void updateLighting();
         void reconcileSelector(const std::string &dataref, int current, int target);
 

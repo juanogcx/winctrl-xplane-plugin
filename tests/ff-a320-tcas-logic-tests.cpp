@@ -67,6 +67,8 @@ int main(int argc, char **argv) {
         check(profile.find("updateFFA320PendingCode") != std::string::npos, "profile renders pending keypad entry");
         check(profile.find("codeEntryGeneration") != std::string::npos && profile.find("executeAfter(250") != std::string::npos, "complete entry expires even when committed code is unchanged");
         check(profile.find("if (!datarefs->getCached<bool>(kAvionicsPower))") != std::string::npos && profile.find("codeEntryActive = false") != std::string::npos, "power loss clears pending entry");
+        check(profile.find("syncSelectorsFromHardwareWhenReady") != std::string::npos, "FF profile schedules startup selector synchronization");
+        check(profile.find("hasHardwareButtonState") != std::string::npos && profile.find("TCASDatarefType::SET_VALUE") != std::string::npos, "startup synchronization uses active selector definitions only");
         check(profile.find("isFFA320Aircraft(author, icao)") != std::string::npos, "profile uses tested identity predicate");
         size_t ffProfile = product.find("FFA320TCASProfile::IsEligible");
         size_t tolissProfile = product.find("TolissTCASProfile::IsEligible");

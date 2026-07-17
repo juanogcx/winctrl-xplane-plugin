@@ -16,6 +16,7 @@ namespace {
     constexpr const char *kATCAltitude = "a320/Pedestal/ATC_Alt";
     constexpr const char *kTCASShow = "a320/Pedestal/TCAS_Show";
     constexpr const char *kTCASTraffic = "a320/Pedestal/TCAS_Traffic";
+    constexpr std::array<const char *, 5> kFFSelectors = {kATCSystem, kATCMode, kATCAltitude, kTCASShow, kTCASTraffic};
     constexpr const char *kTransponderCode = "sim/cockpit2/radios/actuators/transponder_code";
     constexpr const char *kTransponderBrightness = "sim/cockpit/radios/transponder_brightness";
     constexpr const char *kFFPedestalBrightness = "a320/Pedestal/LightInteg";
@@ -91,7 +92,7 @@ FFA320TCASProfile::FFA320TCASProfile(ProductTCAS *product) : TCASAircraftProfile
     },
         this);
 
-    for (const char *selector : {kATCSystem, kATCMode, kATCAltitude, kTCASShow, kTCASTraffic}) {
+    for (const char *selector : kFFSelectors) {
         datarefs->monitorExistingDataref<float>(selector, [this, selector](float current) {
             auto target = selectorTargets.find(selector);
             if (target != selectorTargets.end()) {
@@ -103,6 +104,7 @@ FFA320TCASProfile::FFA320TCASProfile(ProductTCAS *product) : TCASAircraftProfile
     updateLighting();
     bindFFBrightnessWhenAvailable();
     bindFFDisplayWhenAvailable();
+    syncSelectorsFromHardwareWhenReady();
 }
 
 bool FFA320TCASProfile::IsEligible() {
@@ -228,6 +230,35 @@ void FFA320TCASProfile::bindFFDisplayWhenAvailable() {
 
     AppState::getInstance()->executeAfter(250, product, [this]() {
         bindFFDisplayWhenAvailable();
+    });
+}
+
+void FFA320TCASProfile::syncSelectorsFromHardwareWhenReady() {
+    if (startupSelectorsSynchronized) {
+        return;
+    }
+
+    auto datarefs = Dataref::getInstance();
+    bool selectorsReady = std::ranges::all_of(kFFSelectors, [datarefs](const char *dataref) {
+        return datarefs->exists(dataref);
+    });
+    if (product->hasHardwareButtonState() && selectorsReady) {
+        for (const auto &[hardwareButtonIndex, button] : buttons) {
+            if (button.datarefType != TCASDatarefType::SET_VALUE || !product->isHardwareButtonActive(hardwareButtonIndex)) {
+                continue;
+            }
+
+            int current = static_cast<int>(std::lround(datarefs->get<float>(button.dataref.c_str())));
+            int target = static_cast<int>(button.value);
+            selectorTargets[button.dataref] = target;
+            reconcileSelector(button.dataref, current, target);
+        }
+        startupSelectorsSynchronized = true;
+        return;
+    }
+
+    AppState::getInstance()->executeAfter(250, product, [this]() {
+        syncSelectorsFromHardwareWhenReady();
     });
 }
 
