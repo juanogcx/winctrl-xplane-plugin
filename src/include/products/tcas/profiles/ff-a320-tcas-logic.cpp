@@ -15,6 +15,32 @@ bool isFFA320Aircraft(std::string_view author, std::string_view icao) {
     return author.starts_with("FlightFactor") && icao == "A320";
 }
 
+std::string updateFFA320PendingCode(
+    std::string current,
+    std::optional<char> digit,
+    std::optional<std::string_view> initialCode,
+    bool clearAll) {
+    if (current.empty() && initialCode) {
+        current = *initialCode;
+    }
+    if (!digit) {
+        if (clearAll) {
+            current.clear();
+            return current;
+        }
+        if (!current.empty()) {
+            current.pop_back();
+        }
+        return current;
+    }
+
+    if (current.size() >= 4) {
+        current.clear();
+    }
+    current.push_back(*digit);
+    return current;
+}
+
 std::vector<FFA320SelectorCommand> planFFA320SelectorMove(
     int current,
     int target,

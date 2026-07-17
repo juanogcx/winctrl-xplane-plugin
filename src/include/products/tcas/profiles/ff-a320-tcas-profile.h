@@ -3,14 +3,21 @@
 
 #include "tcas-aircraft-profile.h"
 
+#include <cstdint>
 #include <unordered_map>
 
 class FFA320TCASProfile : public TCASAircraftProfile {
     private:
         std::unordered_map<uint16_t, TCASButtonDef> buttons;
         std::unordered_map<std::string, int> selectorTargets;
+        std::string pendingCode;
+        bool codeEntryActive = false;
+        bool previousKeypadWasClear = false;
+        uint64_t codeEntryGeneration = 0;
         bool ffBrightnessBound = false;
+        bool ffDisplayDiagnosticsBound = false;
         void bindFFBrightnessWhenAvailable();
+        void bindFFDisplayDiagnosticsWhenAvailable();
         void updateLighting();
         void reconcileSelector(const std::string &dataref, int current, int target);
 

@@ -33,6 +33,15 @@ int main(int argc, char **argv) {
     check(!isFFA320Aircraft("FlightFactor", "B752"), "other FlightFactor aircraft are rejected");
     check(!isFFA320Aircraft("Other", "A320"), "other A320 authors are rejected");
 
+    check(updateFFA320PendingCode("", '1') == "1", "first digit is shown without padding");
+    check(updateFFA320PendingCode("1", '2') == "12", "digits append during entry");
+    check(updateFFA320PendingCode("12", std::nullopt) == "1", "clear removes the last digit");
+    check(updateFFA320PendingCode("1", std::nullopt).empty(), "clear removes the only digit");
+    check(updateFFA320PendingCode("", std::nullopt).empty(), "clear keeps an empty entry blank");
+    check(updateFFA320PendingCode("", std::nullopt, "1234") == "123", "first clear backspaces the committed code");
+    check(updateFFA320PendingCode("123", std::nullopt, std::nullopt, true).empty(), "second consecutive clear wipes the entry");
+    check(updateFFA320PendingCode("1234", '5') == "5", "digit after a complete code starts a new entry");
+
     auto unchanged = planFFA320SelectorMove(1, 1, "selector+", "selector-");
     check(unchanged.empty(), "unchanged selector emits no command");
 
@@ -52,6 +61,9 @@ int main(int argc, char **argv) {
         }
         check(profile.find("a320/Pedestal/ATC_Num8_button") != std::string::npos, "Num8 maps keypad zero");
         check(profile.find("a320/Pedestal/ATC_Num9_button") != std::string::npos, "Num9 maps keypad clear");
+        check(profile.find("updateFFA320PendingCode") != std::string::npos, "profile renders pending keypad entry");
+        check(profile.find("codeEntryGeneration") != std::string::npos && profile.find("executeAfter(250") != std::string::npos, "complete entry expires even when committed code is unchanged");
+        check(profile.find("if (!datarefs->getCached<bool>(kAvionicsPower))") != std::string::npos && profile.find("codeEntryActive = false") != std::string::npos, "power loss clears pending entry");
         check(profile.find("isFFA320Aircraft(author, icao)") != std::string::npos, "profile uses tested identity predicate");
         size_t ffProfile = product.find("FFA320TCASProfile::IsEligible");
         size_t tolissProfile = product.find("TolissTCASProfile::IsEligible");

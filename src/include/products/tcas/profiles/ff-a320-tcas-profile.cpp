@@ -4,9 +4,12 @@
 #include "dataref.h"
 #include "ff-a320-tcas-logic.h"
 #include "product-tcas.h"
+#include "logger.hpp"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
+#include <utility>
 
 namespace {
     constexpr const char *kATCSystem = "a320/Pedestal/ATC_System";
@@ -18,6 +21,12 @@ namespace {
     constexpr const char *kTransponderBrightness = "sim/cockpit/radios/transponder_brightness";
     constexpr const char *kFFPedestalBrightness = "a320/Pedestal/LightInteg";
     constexpr const char *kAvionicsPower = "sim/cockpit/electrical/avionics_on";
+    constexpr std::array<const char *, 4> kFFCodeDigitStates = {
+        "a320/Aircraft/Cockpit/Pedestal/ATC_CodeDigit1/State",
+        "a320/Aircraft/Cockpit/Pedestal/ATC_CodeDigit2/State",
+        "a320/Aircraft/Cockpit/Pedestal/ATC_CodeDigit3/State",
+        "a320/Aircraft/Cockpit/Pedestal/ATC_CodeDigit4/State",
+    };
 
     bool selectorCommands(
         const std::string &dataref,
@@ -94,6 +103,7 @@ FFA320TCASProfile::FFA320TCASProfile(ProductTCAS *product) : TCASAircraftProfile
     }
     updateLighting();
     bindFFBrightnessWhenAvailable();
+    bindFFDisplayDiagnosticsWhenAvailable();
 }
 
 bool FFA320TCASProfile::IsEligible() {
@@ -118,6 +128,37 @@ void FFA320TCASProfile::buttonPressed(const TCASButtonDef *button, XPLMCommandPh
     }
 
     auto datarefs = Dataref::getInstance();
+    if (phase == xplm_CommandBegin && button->name.starts_with("Keypad ")) {
+        ++codeEntryGeneration;
+        bool startingEntry = !codeEntryActive;
+        codeEntryActive = true;
+        std::optional<char> digit;
+        if (button->name != "Keypad CLR") {
+            digit = button->name.back();
+        }
+        bool clearAll = !digit && previousKeypadWasClear;
+        previousKeypadWasClear = !digit;
+        std::optional<std::string_view> initialCode;
+        std::string committedCode;
+        if (startingEntry && !digit) {
+            committedCode = formatFFA320SquawkCode(datarefs->get<int>(kTransponderCode));
+            initialCode = committedCode;
+        }
+        pendingCode = updateFFA320PendingCode(std::move(pendingCode), digit, initialCode, clearAll);
+        product->setLCDText(pendingCode);
+        if (pendingCode.size() == 4) {
+            uint64_t completedGeneration = codeEntryGeneration;
+            AppState::getInstance()->executeAfter(250, product, [this, completedGeneration]() {
+                if (codeEntryGeneration == completedGeneration) {
+                    pendingCode.clear();
+                    codeEntryActive = false;
+                    previousKeypadWasClear = false;
+                    updateDisplays();
+                }
+            });
+        }
+    }
+
     if (button->datarefType == TCASDatarefType::SET_VALUE) {
         if (phase != xplm_CommandBegin) {
             return;
@@ -166,6 +207,31 @@ void FFA320TCASProfile::bindFFBrightnessWhenAvailable() {
     });
 }
 
+void FFA320TCASProfile::bindFFDisplayDiagnosticsWhenAvailable() {
+    if (ffDisplayDiagnosticsBound) {
+        return;
+    }
+
+    auto datarefs = Dataref::getInstance();
+    if (std::ranges::all_of(kFFCodeDigitStates, [datarefs](const char *dataref) {
+            return datarefs->exists(dataref);
+        })) {
+        ffDisplayDiagnosticsBound = true;
+        for (size_t index = 0; index < kFFCodeDigitStates.size(); ++index) {
+            datarefs->monitorExistingDataref<float>(kFFCodeDigitStates[index], [index](float state) {
+                Logger::getInstance()->info("FF A320 ATC digit %zu state: %.3f\n", index + 1, state);
+            },
+                this);
+        }
+        Logger::getInstance()->info("FF A320 ATC digit diagnostics active\n");
+        return;
+    }
+
+    AppState::getInstance()->executeAfter(250, product, [this]() {
+        bindFFDisplayDiagnosticsWhenAvailable();
+    });
+}
+
 void FFA320TCASProfile::updateLighting() {
     auto datarefs = Dataref::getInstance();
     bool hasPower = datarefs->get<bool>(kAvionicsPower);
@@ -186,9 +252,26 @@ void FFA320TCASProfile::updateDisplays() {
 
     auto datarefs = Dataref::getInstance();
     if (!datarefs->getCached<bool>(kAvionicsPower)) {
+        ++codeEntryGeneration;
+        pendingCode.clear();
+        codeEntryActive = false;
+        previousKeypadWasClear = false;
         product->setLCDText("");
         return;
     }
 
-    product->setLCDText(formatFFA320SquawkCode(datarefs->getCached<int>(kTransponderCode)));
+    std::string committedCode = formatFFA320SquawkCode(datarefs->getCached<int>(kTransponderCode));
+    if (codeEntryActive) {
+        if (pendingCode.size() == 4 && pendingCode == committedCode) {
+            ++codeEntryGeneration;
+            pendingCode.clear();
+            codeEntryActive = false;
+            previousKeypadWasClear = false;
+        } else {
+            product->setLCDText(pendingCode);
+            return;
+        }
+    }
+
+    product->setLCDText(committedCode);
 }

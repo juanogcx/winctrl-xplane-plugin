@@ -1,0 +1,4 @@
+a320/Aircraft/Cockpit/Pedestal/ATC_CodeDigit1/State
+a320/Aircraft/Cockpit/Pedestal/ATC_CodeDigit2/State
+a320/Aircraft/Cockpit/Pedestal/ATC_CodeDigit3/State
+a320/Aircraft/Cockpit/Pedestal/ATC_CodeDigit4/State
