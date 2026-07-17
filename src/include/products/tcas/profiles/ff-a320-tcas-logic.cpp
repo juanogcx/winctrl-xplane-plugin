@@ -11,6 +11,16 @@ std::string formatFFA320SquawkCode(int code) {
     return output.str();
 }
 
+std::string formatFFA320DisplayStates(const std::array<int, 4> &states) {
+    std::string display;
+    for (int state : states) {
+        if (state >= 1 && state <= 8) {
+            display.push_back(static_cast<char>('0' + state - 1));
+        }
+    }
+    return display;
+}
+
 bool isFFA320Aircraft(std::string_view author, std::string_view icao) {
     return author.starts_with("FlightFactor") && icao == "A320";
 }

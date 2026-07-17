@@ -206,6 +206,20 @@ void ProductTCAS::setLCDText(const std::string &squawkCode) {
     }
 }
 
+bool ProductTCAS::hasHardwareButtonState() const {
+    return hardwareButtonStateReceived;
+}
+
+bool ProductTCAS::isHardwareButtonActive(uint16_t hardwareButtonIndex) const {
+    if (hardwareButtonIndex < 64) {
+        return ((lastButtonStateLo >> hardwareButtonIndex) & 1U) != 0;
+    }
+    if (hardwareButtonIndex < 96) {
+        return ((lastButtonStateHi >> (hardwareButtonIndex - 64)) & 1U) != 0;
+    }
+    return false;
+}
+
 void ProductTCAS::didReceiveData(int reportId, uint8_t *report, int reportLength) {
     if (!connected || !profile || !report || reportLength <= 0) {
         return;
@@ -223,6 +237,7 @@ void ProductTCAS::didReceiveData(int reportId, uint8_t *report, int reportLength
     for (int i = 0; i < 4; ++i) {
         buttonsHi |= ((uint32_t) report[i + 9]) << (8 * i);
     }
+    hardwareButtonStateReceived = true;
 
     if (buttonsLo == lastButtonStateLo && buttonsHi == lastButtonStateHi) {
         return;

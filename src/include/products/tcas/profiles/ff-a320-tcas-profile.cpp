@@ -4,7 +4,6 @@
 #include "dataref.h"
 #include "ff-a320-tcas-logic.h"
 #include "product-tcas.h"
-#include "logger.hpp"
 
 #include <algorithm>
 #include <array>
@@ -103,7 +102,7 @@ FFA320TCASProfile::FFA320TCASProfile(ProductTCAS *product) : TCASAircraftProfile
     }
     updateLighting();
     bindFFBrightnessWhenAvailable();
-    bindFFDisplayDiagnosticsWhenAvailable();
+    bindFFDisplayWhenAvailable();
 }
 
 bool FFA320TCASProfile::IsEligible() {
@@ -207,8 +206,8 @@ void FFA320TCASProfile::bindFFBrightnessWhenAvailable() {
     });
 }
 
-void FFA320TCASProfile::bindFFDisplayDiagnosticsWhenAvailable() {
-    if (ffDisplayDiagnosticsBound) {
+void FFA320TCASProfile::bindFFDisplayWhenAvailable() {
+    if (ffDisplayBound) {
         return;
     }
 
@@ -216,19 +215,19 @@ void FFA320TCASProfile::bindFFDisplayDiagnosticsWhenAvailable() {
     if (std::ranges::all_of(kFFCodeDigitStates, [datarefs](const char *dataref) {
             return datarefs->exists(dataref);
         })) {
-        ffDisplayDiagnosticsBound = true;
-        for (size_t index = 0; index < kFFCodeDigitStates.size(); ++index) {
-            datarefs->monitorExistingDataref<float>(kFFCodeDigitStates[index], [index](float state) {
-                Logger::getInstance()->info("FF A320 ATC digit %zu state: %.3f\n", index + 1, state);
+        ffDisplayBound = true;
+        for (const char *digitState : kFFCodeDigitStates) {
+            datarefs->monitorExistingDataref<float>(digitState, [this](float) {
+                updateDisplays();
             },
                 this);
         }
-        Logger::getInstance()->info("FF A320 ATC digit diagnostics active\n");
+        updateDisplays();
         return;
     }
 
     AppState::getInstance()->executeAfter(250, product, [this]() {
-        bindFFDisplayDiagnosticsWhenAvailable();
+        bindFFDisplayWhenAvailable();
     });
 }
 
@@ -257,6 +256,15 @@ void FFA320TCASProfile::updateDisplays() {
         codeEntryActive = false;
         previousKeypadWasClear = false;
         product->setLCDText("");
+        return;
+    }
+
+    if (ffDisplayBound) {
+        std::array<int, 4> states;
+        std::ranges::transform(kFFCodeDigitStates, states.begin(), [datarefs](const char *digitState) {
+            return static_cast<int>(std::lround(datarefs->getCached<float>(digitState)));
+        });
+        product->setLCDText(formatFFA320DisplayStates(states));
         return;
     }
 

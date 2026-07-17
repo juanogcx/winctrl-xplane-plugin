@@ -1,6 +1,7 @@
 #ifndef FF_A320_TCAS_LOGIC_H
 #define FF_A320_TCAS_LOGIC_H
 
+#include <array>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -11,6 +12,7 @@ struct FFA320SelectorCommand {
 };
 
 std::string formatFFA320SquawkCode(int code);
+std::string formatFFA320DisplayStates(const std::array<int, 4> &states);
 bool isFFA320Aircraft(std::string_view author, std::string_view icao);
 std::string updateFFA320PendingCode(
     std::string current,

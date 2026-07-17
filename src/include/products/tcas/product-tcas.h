@@ -23,6 +23,7 @@ class ProductTCAS : public USBDevice {
         int displayUpdateFrameCounter = 0;
         uint64_t lastButtonStateLo;
         uint32_t lastButtonStateHi;
+        bool hardwareButtonStateReceived = false;
         std::set<int> pressedButtonIndices;
         uint8_t packetNumber = 1;
         uint64_t lastUpdateCycle = 0;
@@ -47,6 +48,8 @@ class ProductTCAS : public USBDevice {
         void setLedBrightness(TCASLed led, uint8_t brightness);
         void setLCDText(const std::string &squawkCode);
         void updateDisplays(bool force = false);
+        bool hasHardwareButtonState() const;
+        bool isHardwareButtonActive(uint16_t hardwareButtonIndex) const;
 };
 
 #endif

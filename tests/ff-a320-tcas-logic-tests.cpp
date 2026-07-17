@@ -41,6 +41,9 @@ int main(int argc, char **argv) {
     check(updateFFA320PendingCode("", std::nullopt, "1234") == "123", "first clear backspaces the committed code");
     check(updateFFA320PendingCode("123", std::nullopt, std::nullopt, true).empty(), "second consecutive clear wipes the entry");
     check(updateFFA320PendingCode("1234", '5') == "5", "digit after a complete code starts a new entry");
+    check(formatFFA320DisplayStates({2, 3, 0, 0}) == "12", "published digit states render partial entry");
+    check(formatFFA320DisplayStates({1, 8, 1, 1}) == "0700", "published digit states decode zero through seven");
+    check(formatFFA320DisplayStates({0, 0, 0, 0}).empty(), "blank published digit states render blank");
 
     auto unchanged = planFFA320SelectorMove(1, 1, "selector+", "selector-");
     check(unchanged.empty(), "unchanged selector emits no command");
@@ -68,6 +71,8 @@ int main(int argc, char **argv) {
         size_t ffProfile = product.find("FFA320TCASProfile::IsEligible");
         size_t tolissProfile = product.find("TolissTCASProfile::IsEligible");
         check(ffProfile != std::string::npos && tolissProfile != std::string::npos && ffProfile < tolissProfile, "FF A320 profile is registered before ToLiss");
+        check(product.find("hardwareButtonStateReceived = true") != std::string::npos, "TCAS records the initial hardware snapshot");
+        check(product.find("isHardwareButtonActive") != std::string::npos, "TCAS exposes physical button positions");
     } else {
         std::cerr << "FAIL: expected profile and product source paths\n";
         ++failures;
